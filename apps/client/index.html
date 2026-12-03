@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wrigglers sandbox</title>
+    <style>
+      :root {
+        --ink: #2a1a2e;
+        --panel: rgba(255, 248, 232, 0.92);
+        --accent: #ff5d73;
+        --ok: #3fae5a;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#4f8fe0 0%, #9cc8f5 55%, #dff0ff 100%); }
+      body { font-family: 'Trebuchet MS', 'Avenir Next', system-ui, sans-serif; color: var(--ink); user-select: none; }
+      #game { position: absolute; inset: 0; }
+      .panel {
+        position: absolute; background: var(--panel); border: 3px solid var(--ink);
+        border-radius: 14px; box-shadow: 0 4px 0 var(--ink); padding: 10px 12px;
+      }
+      #tutorial { top: 14px; left: 14px; width: 300px; }
+      #tutorial h1 { margin: 0 0 6px; font-size: 17px; letter-spacing: 0.5px; }
+      #tutorial ol { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.35; }
+      #tutorial li { padding: 3px 0 3px 24px; position: relative; opacity: 0.55; }
+      #tutorial li::before {
+        content: ''; position: absolute; left: 2px; top: 5px; width: 13px; height: 13px;
+        border: 2px solid var(--ink); border-radius: 50%; background: #fff;
+      }
+      #tutorial li.current { opacity: 1; font-weight: 700; }
+      #tutorial li.done { opacity: 0.8; text-decoration: line-through; }
+      #tutorial li.done::before { background: var(--ok); }
+      #tutorial .hint { margin-top: 6px; font-size: 12px; opacity: 0.75; }
+      #weapons { top: 14px; right: 14px; display: flex; gap: 8px; padding: 8px; }
+      .chip {
+        border: 2px solid var(--ink); border-radius: 10px; padding: 5px 10px; font-size: 13px;
+        background: #fff; opacity: 0.6;
+      }
+      .chip b { display: inline-block; min-width: 16px; text-align: center; background: var(--ink); color: #fff; border-radius: 5px; margin-right: 5px; }
+      .chip.active { opacity: 1; background: #ffe27a; }
+      #cam { left: 14px; bottom: 14px; width: 264px; padding: 8px; }
+      #camView { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #223; border-radius: 8px; overflow: hidden; display: none; }
+      #camView video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+      #camView canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #camWarn {
+        position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 4px; display: none;
+        background: rgba(255, 59, 78, 0.95); color: #fff; font-weight: 700; font-size: 15px; text-align: center;
+      }
+      #camBtn {
+        width: 100%; font: inherit; font-weight: 700; font-size: 14px; padding: 8px; cursor: pointer;
+        border: 2px solid var(--ink); border-radius: 10px; background: var(--accent); color: #fff;
+      }
+      #camStatus { font-size: 12px; margin-top: 6px; line-height: 1.3; }
+      #banner {
+        top: 76px; left: 50%; transform: translateX(-50%); max-width: 420px; text-align: center;
+        font-weight: 700; font-size: 15px; background: #ff3b4e; color: #fff; display: none;
+      }
+      #match { top: 14px; left: 14px; width: 270px; display: none; }
+      #match h1 { margin: 0 0 6px; font-size: 17px; }
+      #match .row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; }
+      #match .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+      #match .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #match .row.dead { opacity: 0.45; text-decoration: line-through; }
+      #match .row.active .name { font-weight: 700; }
+      #match .hp { font-variant-numeric: tabular-nums; }
+      .btn {
+        font: inherit; font-weight: 700; font-size: 14px; padding: 8px 12px; cursor: pointer; width: 100%;
+        border: 2px solid var(--ink); border-radius: 10px; background: var(--accent); color: #fff; margin-top: 8px;
+      }
+      .btn.secondary { background: #fff; color: var(--ink); }
+      .btn:disabled { opacity: 0.5; cursor: default; }
+      #turn {
+        top: 14px; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 20px;
+        padding: 8px 18px; white-space: nowrap; display: none;
+      }
+      #turn.mine { background: #ffe27a; }
+      #menu {
+        top: 50%; left: 50%; transform: translate(-50%, -50%); width: 360px; padding: 20px; display: none; z-index: 10;
+      }
+      #menu h1 { margin: 0 0 4px; font-size: 26px; }
+      #menu p { margin: 0 0 12px; font-size: 14px; line-height: 1.4; }
+      #menu label { font-size: 13px; font-weight: 700; display: block; margin-bottom: 4px; }
+      #menu input {
+        width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px;
+      }
+      #menuError { color: #c0263a; font-size: 13px; min-height: 18px; margin-top: 8px; }
+      #help { right: 14px; bottom: 14px; font-size: 12px; line-height: 1.5; padding: 8px 12px; }
+      kbd { background: var(--ink); color: #fff; border-radius: 4px; padding: 0 5px; font: inherit; font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+
+    <div id="tutorial" class="panel">
+      <h1>Wrigglers training island</h1>
+      <ol id="steps"></ol>
+      <div class="hint" id="tutorialHint"></div>
+    </div>
+
+    <div id="weapons" class="panel">
+      <div class="chip" data-kind="grenade"><b>1</b>Grenade</div>
+      <div class="chip" data-kind="bat"><b>2</b>Bat</div>
+    </div>
+
+    <div id="cam" class="panel">
+      <div id="camView">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <canvas id="camOverlay" width="320" height="240"></canvas>
+        <div id="camWarn"></div>
+      </div>
+      <button id="camBtn">Turn on webcam control</button>
+      <div id="camStatus">Your arms and hands move the grub's arms and hands. Turn the webcam on to start.</div>
+    </div>
+
+    <div id="banner" class="panel"></div>
+    <div id="turn" class="panel"></div>
+
+    <div id="match" class="panel">
+      <h1>Wrigglers</h1>
+      <div id="players"></div>
+      <button id="startBtn" class="btn">Start game</button>
+      <button id="copyBtn" class="btn secondary">Copy invite link</button>
+    </div>
+
+    <div id="menu" class="panel">
+      <h1>Wrigglers</h1>
+      <p>Lob grenades at your teammates using your actual arms. You need a webcam and a bit of room to wave about.</p>
+      <label for="nameInput">Your name</label>
+      <input id="nameInput" maxlength="14" autocomplete="off" />
+      <button id="joinBtn" class="btn">Join room</button>
+      <button id="createBtn" class="btn">Create a room</button>
+      <button id="practiceBtn" class="btn secondary">Practice alone</button>
+      <div id="menuError"></div>
+    </div>
+
+    <div id="help" class="panel">
+      <kbd>&larr;</kbd> <kbd>&rarr;</kbd> walk &nbsp; <kbd>&uarr;</kbd>/<kbd>Space</kbd> jump<br />
+      <kbd>1</kbd> grenade &nbsp; <kbd>2</kbd> bat<span id="helpSandbox"> &nbsp; <kbd>R</kbd> new island</span>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

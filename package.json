@@ -1,0 +1,21 @@
+{
+  "name": "wrigglers",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @wrigglers/client",
+    "build": "npm run build -w @wrigglers/client",
+    "test:sim": "tsx packages/sim/test/smoke.ts",
+    "typecheck": "tsc -p packages/sim --noEmit && tsc -p apps/client --noEmit && tsc -p apps/server --noEmit",
+    "dev:server": "npm run dev -w @wrigglers/server"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0"
+  }
+}

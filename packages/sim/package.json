@@ -1,0 +1,11 @@
+{
+  "name": "@wrigglers/sim",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@dimforge/rapier2d-deterministic-compat": "0.21.0"
+  }
+}

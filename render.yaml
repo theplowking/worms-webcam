@@ -1,0 +1,9 @@
+# Render blueprint: one web service built from the Dockerfile.
+# It serves the client and runs the game server on the same address.
+services:
+  - type: web
+    name: wrigglers
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
