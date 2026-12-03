@@ -36,7 +36,9 @@ interface Frame {
 }
 
 /** Draw the world this far in the past, so there is always a newer snapshot to blend toward. */
+/** How far in the past we draw, at least. Grows by itself when packets arrive unevenly. */
 const INTERP_MS = 100;
+const INTERP_MAX_MS = 300;
 /** Inputs sent per second. */
 const SEND_HZ = 30;
 
@@ -87,6 +89,9 @@ export class OnlineScene extends GameScene {
   private frames: Frame[] = [];
   private pendingEvents: MatchEvent[] = [];
   private clockOffset: number | null = null;
+  /** Worst recent lateness of a snapshot, in ms; fades over a few seconds. */
+  private lateness = 0;
+  private delay = INTERP_MS;
   private sendAcc = 0;
   private lastInput: WormInput | null = null;
   private myArms: { upper: number; fore: number }[] | null = null;
@@ -109,6 +114,8 @@ export class OnlineScene extends GameScene {
     this.frames = [];
     this.pendingEvents = [];
     this.clockOffset = null;
+    this.lateness = 0;
+    this.delay = INTERP_MS;
     this.myArms = null;
 
     const room = this.room;
@@ -120,6 +127,10 @@ export class OnlineScene extends GameScene {
         // Track the smallest gap between our clock and the server's: that is the least-delayed packet.
         const gap = performance.now() - time;
         this.clockOffset = this.clockOffset === null ? gap : Math.min(gap, this.clockOffset + 0.5);
+        // On a bumpy connection draw a little further back, so there is always a snapshot to blend towards.
+        this.lateness = Math.max(this.lateness * 0.99, gap - this.clockOffset);
+        const want = Math.min(INTERP_MAX_MS, Math.max(INTERP_MS, this.lateness + 50));
+        this.delay += (want - this.delay) * 0.05;
       }),
       room.onMessage('ev', (ev: MatchEvent[]) => this.pendingEvents.push(...ev)),
       // A new island (play again): rebuild the scene around it.
@@ -139,7 +150,7 @@ export class OnlineScene extends GameScene {
   private sample(): { snap: Snapshot; turn: TurnState } | null {
     const f = this.frames;
     if (f.length === 0 || this.clockOffset === null) return null;
-    const at = performance.now() - this.clockOffset - INTERP_MS;
+    const at = performance.now() - this.clockOffset - this.delay;
     let i = f.length - 1;
     while (i > 0 && f[i].time > at) i--;
     const a = f[i];
